@@ -69,3 +69,22 @@ jobs:
         working-directory: customer-retention
       - run: python -m unittest -v
         working-directory: customer-retention
+
+  package:
+    name: Package verified source
+    needs: [lakehouse, warehouse, analytics]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and verify ZIP
+        run: |
+          git archive --format=zip --prefix=vasavi-data-portfolio/ --output=vasavi-data-portfolio.zip HEAD
+          unzip -tq vasavi-data-portfolio.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vasavi-data-portfolio
+          path: vasavi-data-portfolio.zip
+          if-no-files-found: error
+          retention-days: 14
