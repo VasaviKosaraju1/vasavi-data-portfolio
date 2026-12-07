@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Financial KPI Dashboard</title>
+<style>
+  :root {color-scheme: light; font-family: system-ui,sans-serif; color:#142a32; background:#f0f5f4}
+  * {box-sizing:border-box}
+  body {max-width:1100px; margin:auto; padding:clamp(16px,4vw,48px)}
+  header {display:flex; flex-wrap:wrap; align-items:end; justify-content:space-between; gap:16px}
+  h1 {font-size:clamp(2rem,5vw,3.3rem); margin:0; letter-spacing:-.045em}
+  p {color:#37535a}
+  label {font-size:.88rem; font-weight:700}
+  select {display:block; margin-top:5px; border:1px solid #809e9d; border-radius:6px; padding:8px; background:white; color:inherit}
+  .cards {display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin:24px 0}
+  .card, section {background:white; border:1px solid #d4e1df; border-radius:12px; padding:18px}
+  dt {color:#37535a; font-size:.86rem}
+  dd {margin:7px 0 0; font-weight:750; font-size:1.5rem}
+  section {margin:16px 0; overflow:auto}
+  h2 {margin:0 0 12px; font-size:1.1rem}
+  .bar-row {display:grid; grid-template-columns:3rem 1fr 7rem; gap:10px; align-items:center; margin:7px 0; font-size:.8rem}
+  .track {background:#edf3ef; border-radius:3px}
+  .bar {height:14px; background:#176e61; border-radius:3px}
+  .value {text-align:right; font-variant-numeric:tabular-nums}
+  table {border-collapse:collapse; width:100%; font-size:.88rem; white-space:nowrap}
+  td,th {padding:10px; border-bottom:1px solid #e1ebea; text-align:right}
+  td:first-child,th:first-child {text-align:left}
+</style>
+<main>
+  <header>
+    <div><h1>Financial KPIs</h1><p>Synthetic retail orders · Jan–Dec 2025 · USD</p></div>
+    <label>Region<select id="region"><option>All regions</option></select></label>
+  </header>
+  <dl class="cards" id="cards" aria-live="polite"></dl>
+  <section><h2>Monthly net revenue</h2><div id="chart"></div></section>
+  <section>
+    <h2>Monthly breakdown</h2>
+    <table>
+      <thead><tr><th scope="col">Month</th><th scope="col">Orders</th><th scope="col">Gross sales</th><th scope="col">Refunds</th><th scope="col">Net revenue</th><th scope="col">Gross profit</th></tr></thead>
+      <tbody id="details"></tbody>
+    </table>
+  </section>
+</main>
+<script>
+  const data = [{"month": "2025-01-01", "region": "Central", "orders": 29, "gross_cents": 526912, "refund_cents": 60594, "cost_cents": 326671, "net_cents": 466318, "profit_cents": 139647}, {"month": "2025-01-01", "region": "East", "orders": 24, "gross_cents": 382159, "refund_cents": 45272, "cost_cents": 236926, "net_cents": 336887, "profit_cents": 99961}, {"month": "2025-01-01", "region": "West", "orders": 34, "gross_cents": 495742, "refund_cents": 58095, "cost_cents": 307342, "net_cents": 437647, "profit_cents": 130305}, {"month": "2025-02-01", "region": "Central", "orders": 31, "gross_cents": 471152, "refund_cents": 77249, "cost_cents": 292098, "net_cents": 393903, "profit_cents": 101805}, {"month": "2025-02-01", "region": "East", "orders": 26, "gross_cents": 406059, "refund_cents": 49684, "cost_cents": 251743, "net_cents": 356375, "profit_cents": 104632}, {"month": "2025-02-01", "region": "West", "orders": 36, "gross_cents": 517452, "refund_cents": 40742, "cost_cents": 320800, "net_cents": 476710, "profit_cents": 155910}, {"month": "2025-03-01", "region": "Central", "orders": 33, "gross_cents": 545540, "refund_cents": 41017, "cost_cents": 338216, "net_cents": 504523, "profit_cents": 166307}, {"month": "2025-03-01", "region": "East", "orders": 28, "gross_cents": 510433, "refund_cents": 36387, "cost_cents": 316453, "net_cents": 474046, "profit_cents": 157593}, {"month": "2025-03-01", "region": "West", "orders": 38, "gross_cents": 699292, "refund_cents": 31417, "cost_cents": 433544, "net_cents": 667875, "profit_cents": 234331}, {"month": "2025-04-01", "region": "Central", "orders": 35, "gross_cents": 550930, "refund_cents": 48081, "cost_cents": 341555, "net_cents": 502849, "profit_cents": 161294}, {"month": "2025-04-01", "region": "East", "orders": 30, "gross_cents": 528124, "refund_cents": 18129, "cost_cents": 327422, "net_cents": 509995, "profit_cents": 182573}, {"month": "2025-04-01", "region": "West", "orders": 40, "gross_cents": 676730, "refund_cents": 3065, "cost_cents": 419556, "net_cents": 673665, "profit_cents": 254109}, {"month": "2025-05-01", "region": "Central", "orders": 37, "gross_cents": 600699, "refund_cents": 47102, "cost_cents": 372411, "net_cents": 553597, "profit_cents": 181186}, {"month": "2025-05-01", "region": "East", "orders": 32, "gross_cents": 474744, "refund_cents": 37397, "cost_cents": 294325, "net_cents": 437347, "profit_cents": 143022}, {"month": "2025-05-01", "region": "West", "orders": 42, "gross_cents": 745027, "refund_cents": 57800, "cost_cents": 461894, "net_cents": 687227, "profit_cents": 225333}, {"month": "2025-06-01", "region": "Central", "orders": 39, "gross_cents": 647557, "refund_cents": 60500, "cost_cents": 401467, "net_cents": 587057, "profit_cents": 185590}, {"month": "2025-06-01", "region": "East", "orders": 34, "gross_cents": 596451, "refund_cents": 46859, "cost_cents": 369784, "net_cents": 549592, "profit_cents": 179808}, {"month": "2025-06-01", "region": "West", "orders": 44, "gross_cents": 695341, "refund_cents": 41979, "cost_cents": 431090, "net_cents": 653362, "profit_cents": 222272}, {"month": "2025-07-01", "region": "Central", "orders": 41, "gross_cents": 691358, "refund_cents": 95542, "cost_cents": 428622, "net_cents": 595816, "profit_cents": 167194}, {"month": "2025-07-01", "region": "East", "orders": 36, "gross_cents": 571045, "refund_cents": 36894, "cost_cents": 354031, "net_cents": 534151, "profit_cents": 180120}, {"month": "2025-07-01", "region": "West", "orders": 46, "gross_cents": 790181, "refund_cents": 117250, "cost_cents": 489892, "net_cents": 672931, "profit_cents": 183039}, {"month": "2025-08-01", "region": "Central", "orders": 43, "gross_cents": 726498, "refund_cents": 42372, "cost_cents": 450406, "net_cents": 684126, "profit_cents": 233720}, {"month": "2025-08-01", "region": "East", "orders": 38, "gross_cents": 610772, "refund_cents": 42587, "cost_cents": 378661, "net_cents": 568185, "profit_cents": 189524}, {"month": "2025-08-01", "region": "West", "orders": 48, "gross_cents": 930028, "refund_cents": 52373, "cost_cents": 576595, "net_cents": 877655, "profit_cents": 301060}, {"month": "2025-09-01", "region": "Central", "orders": 45, "gross_cents": 761496, "refund_cents": 77834, "cost_cents": 472110, "net_cents": 683662, "profit_cents": 211552}, {"month": "2025-09-01", "region": "East", "orders": 40, "gross_cents": 650144, "refund_cents": 50862, "cost_cents": 403068, "net_cents": 599282, "profit_cents": 196214}, {"month": "2025-09-01", "region": "West", "orders": 50, "gross_cents": 792940, "refund_cents": 109431, "cost_cents": 491597, "net_cents": 683509, "profit_cents": 191912}, {"month": "2025-10-01", "region": "Central", "orders": 47, "gross_cents": 781984, "refund_cents": 32949, "cost_cents": 484807, "net_cents": 749035, "profit_cents": 264228}, {"month": "2025-10-01", "region": "East", "orders": 42, "gross_cents": 621474, "refund_cents": 20968, "cost_cents": 385290, "net_cents": 600506, "profit_cents": 215216}, {"month": "2025-10-01", "region": "West", "orders": 52, "gross_cents": 953820, "refund_cents": 48046, "cost_cents": 591342, "net_cents": 905774, "profit_cents": 314432}, {"month": "2025-11-01", "region": "Central", "orders": 49, "gross_cents": 806130, "refund_cents": 74750, "cost_cents": 499777, "net_cents": 731380, "profit_cents": 231603}, {"month": "2025-11-01", "region": "East", "orders": 44, "gross_cents": 734264, "refund_cents": 42893, "cost_cents": 455220, "net_cents": 691371, "profit_cents": 236151}, {"month": "2025-11-01", "region": "West", "orders": 54, "gross_cents": 841340, "refund_cents": 50969, "cost_cents": 521606, "net_cents": 790371, "profit_cents": 268765}, {"month": "2025-12-01", "region": "Central", "orders": 51, "gross_cents": 849167, "refund_cents": 54037, "cost_cents": 526458, "net_cents": 795130, "profit_cents": 268672}, {"month": "2025-12-01", "region": "East", "orders": 46, "gross_cents": 733442, "refund_cents": 38008, "cost_cents": 454714, "net_cents": 695434, "profit_cents": 240720}, {"month": "2025-12-01", "region": "West", "orders": 56, "gross_cents": 866914, "refund_cents": 40951, "cost_cents": 537460, "net_cents": 825963, "profit_cents": 288503}];
+  const selector = document.querySelector('#region');
+  const fields = ['orders', 'gross_cents', 'refund_cents', 'net_cents', 'profit_cents'];
+  const money = new Intl.NumberFormat('en-US', {style:'currency', currency:'USD'});
+  const dollars = cents => money.format(cents / 100);
+  const monthName = date => new Date(date + 'T00:00:00Z').toLocaleString('en-US', {month:'short', timeZone:'UTC'});
+  const empty = () => Object.fromEntries(fields.map(field => [field, 0]));
+  for (const region of [...new Set(data.map(row => row.region))].sort()) {
+    selector.add(new Option(region, region));
+  }
+
+  function render() {
+    const totals = empty();
+    const monthly = new Map();
+    for (const row of data) {
+      if (selector.value !== 'All regions' && row.region !== selector.value) continue;
+      if (!monthly.has(row.month)) monthly.set(row.month, empty());
+      for (const field of fields) {
+        monthly.get(row.month)[field] += row[field];
+        totals[field] += row[field];
+      }
+    }
+    const margin = totals.net_cents ? (100 * totals.profit_cents / totals.net_cents).toFixed(1) + '%' : '—';
+    const cards = [['Orders', totals.orders.toLocaleString('en-US')], ['Net revenue', dollars(totals.net_cents)],
+      ['Refunds', dollars(totals.refund_cents)], ['Gross profit', dollars(totals.profit_cents)], ['Gross margin', margin]];
+    document.querySelector('#cards').innerHTML = cards.map(([label, value]) =>
+      '<div class="card"><dt>' + label + '</dt><dd>' + value + '</dd></div>').join('');
+    const max = Math.max(1, ...Array.from(monthly.values(), row => row.net_cents));
+    document.querySelector('#chart').innerHTML = Array.from(monthly, ([month, row]) =>
+      '<div class="bar-row"><span>' + monthName(month) + '</span><div class="track"><div class="bar" style="width:' +
+      (100 * row.net_cents / max) + '%"></div></div><span class="value">' + dollars(row.net_cents) + '</span></div>').join('');
+    document.querySelector('#details').innerHTML = Array.from(monthly, ([month, row]) =>
+      '<tr><th scope="row">' + monthName(month) + '</th><td>' + row.orders + '</td>' +
+      fields.slice(1).map(field => '<td>' + dollars(row[field]) + '</td>').join('') + '</tr>').join('');
+  }
+  selector.addEventListener('change', render);
+  render();
+</script>
+</html>

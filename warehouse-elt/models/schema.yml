@@ -1,0 +1,28 @@
+version: 2
+sources:
+  - name: raw
+    schema: raw
+    tables:
+      - name: orders
+models:
+  - name: stg_orders
+    description: One row per source order, retaining canceled orders.
+    columns:
+      - name: order_id
+        data_tests: [unique, not_null]
+      - name: order_date
+        data_tests: [not_null]
+      - name: customer_id
+        data_tests: [not_null]
+      - name: status
+        data_tests:
+          - not_null
+          - accepted_values:
+              values: [paid, canceled]
+      - name: amount_cents
+        data_tests: [not_null]
+  - name: fct_daily_sales
+    description: One row per date with paid orders.
+    columns:
+      - name: order_date
+        data_tests: [unique, not_null]

@@ -1,0 +1,71 @@
+name: Portfolio checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  lakehouse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: financial-lakehouse
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: pip install -r requirements.txt
+      - run: python -m unittest -v
+        env:
+          SPARK_LOCAL_IP: 127.0.0.1
+
+  warehouse:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: warehouse-elt
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dbt and Airflow in separate environments
+        run: |
+          python -m venv .venv
+          .venv/bin/pip install -r requirements.txt
+          python -m venv .venv-airflow
+          .venv-airflow/bin/pip install apache-airflow==2.10.5 \
+            --constraint https://raw.githubusercontent.com/apache/airflow/constraints-2.10.5/constraints-3.11.txt
+      - name: Exercise S3, Airflow, and dbt
+        run: |
+          .venv/bin/moto_server -H 127.0.0.1 -p 5000 > /tmp/portfolio-moto.log 2>&1 &
+          trap 'kill "$!" 2>/dev/null || true' EXIT
+          curl --fail --silent --retry 12 --retry-connrefused --retry-delay 1 http://127.0.0.1:5000/ > /dev/null
+          .venv/bin/python generate.py
+          export AIRFLOW_HOME="$PWD/runtime/airflow"
+          export AIRFLOW__CORE__DAGS_FOLDER="$PWD/dags"
+          export AIRFLOW__CORE__LOAD_EXAMPLES=False
+          export WAREHOUSE_VENV="$PWD/.venv"
+          .venv-airflow/bin/airflow db migrate
+          .venv-airflow/bin/airflow dags test orders_warehouse 2025-01-03
+          .venv/bin/python check_demo.py
+
+  analytics:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m unittest -v
+        working-directory: financial-kpi
+      - run: pip install -r requirements.txt
+        working-directory: customer-retention
+      - run: python -m unittest -v
+        working-directory: customer-retention

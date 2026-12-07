@@ -1,0 +1,14 @@
+.DS_Store
+__pycache__/
+*.py[cod]
+.venv/
+.venv-*/
+.env
+.env.*
+runtime/
+target/
+logs/
+.user.yml
+spark-warehouse/
+metastore_db/
+derby.log

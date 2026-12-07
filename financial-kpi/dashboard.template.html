@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Financial KPI Dashboard</title>
+<style>
+  :root {color-scheme: light; font-family: system-ui,sans-serif; color:#142a32; background:#f0f5f4}
+  * {box-sizing:border-box}
+  body {max-width:1100px; margin:auto; padding:clamp(16px,4vw,48px)}
+  header {display:flex; flex-wrap:wrap; align-items:end; justify-content:space-between; gap:16px}
+  h1 {font-size:clamp(2rem,5vw,3.3rem); margin:0; letter-spacing:-.045em}
+  p {color:#37535a}
+  label {font-size:.88rem; font-weight:700}
+  select {display:block; margin-top:5px; border:1px solid #809e9d; border-radius:6px; padding:8px; background:white; color:inherit}
+  .cards {display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin:24px 0}
+  .card, section {background:white; border:1px solid #d4e1df; border-radius:12px; padding:18px}
+  dt {color:#37535a; font-size:.86rem}
+  dd {margin:7px 0 0; font-weight:750; font-size:1.5rem}
+  section {margin:16px 0; overflow:auto}
+  h2 {margin:0 0 12px; font-size:1.1rem}
+  .bar-row {display:grid; grid-template-columns:3rem 1fr 7rem; gap:10px; align-items:center; margin:7px 0; font-size:.8rem}
+  .track {background:#edf3ef; border-radius:3px}
+  .bar {height:14px; background:#176e61; border-radius:3px}
+  .value {text-align:right; font-variant-numeric:tabular-nums}
+  table {border-collapse:collapse; width:100%; font-size:.88rem; white-space:nowrap}
+  td,th {padding:10px; border-bottom:1px solid #e1ebea; text-align:right}
+  td:first-child,th:first-child {text-align:left}
+</style>
+<main>
+  <header>
+    <div><h1>Financial KPIs</h1><p>Synthetic retail orders · Jan–Dec 2025 · USD</p></div>
+    <label>Region<select id="region"><option>All regions</option></select></label>
+  </header>
+  <dl class="cards" id="cards" aria-live="polite"></dl>
+  <section><h2>Monthly net revenue</h2><div id="chart"></div></section>
+  <section>
+    <h2>Monthly breakdown</h2>
+    <table>
+      <thead><tr><th scope="col">Month</th><th scope="col">Orders</th><th scope="col">Gross sales</th><th scope="col">Refunds</th><th scope="col">Net revenue</th><th scope="col">Gross profit</th></tr></thead>
+      <tbody id="details"></tbody>
+    </table>
+  </section>
+</main>
+<script>
+  const data = __KPI_DATA__;
+  const selector = document.querySelector('#region');
+  const fields = ['orders', 'gross_cents', 'refund_cents', 'net_cents', 'profit_cents'];
+  const money = new Intl.NumberFormat('en-US', {style:'currency', currency:'USD'});
+  const dollars = cents => money.format(cents / 100);
+  const monthName = date => new Date(date + 'T00:00:00Z').toLocaleString('en-US', {month:'short', timeZone:'UTC'});
+  const empty = () => Object.fromEntries(fields.map(field => [field, 0]));
+  for (const region of [...new Set(data.map(row => row.region))].sort()) {
+    selector.add(new Option(region, region));
+  }
+
+  function render() {
+    const totals = empty();
+    const monthly = new Map();
+    for (const row of data) {
+      if (selector.value !== 'All regions' && row.region !== selector.value) continue;
+      if (!monthly.has(row.month)) monthly.set(row.month, empty());
+      for (const field of fields) {
+        monthly.get(row.month)[field] += row[field];
+        totals[field] += row[field];
+      }
+    }
+    const margin = totals.net_cents ? (100 * totals.profit_cents / totals.net_cents).toFixed(1) + '%' : '—';
+    const cards = [['Orders', totals.orders.toLocaleString('en-US')], ['Net revenue', dollars(totals.net_cents)],
+      ['Refunds', dollars(totals.refund_cents)], ['Gross profit', dollars(totals.profit_cents)], ['Gross margin', margin]];
+    document.querySelector('#cards').innerHTML = cards.map(([label, value]) =>
+      '<div class="card"><dt>' + label + '</dt><dd>' + value + '</dd></div>').join('');
+    const max = Math.max(1, ...Array.from(monthly.values(), row => row.net_cents));
+    document.querySelector('#chart').innerHTML = Array.from(monthly, ([month, row]) =>
+      '<div class="bar-row"><span>' + monthName(month) + '</span><div class="track"><div class="bar" style="width:' +
+      (100 * row.net_cents / max) + '%"></div></div><span class="value">' + dollars(row.net_cents) + '</span></div>').join('');
+    document.querySelector('#details').innerHTML = Array.from(monthly, ([month, row]) =>
+      '<tr><th scope="row">' + monthName(month) + '</th><td>' + row.orders + '</td>' +
+      fields.slice(1).map(field => '<td>' + dollars(row[field]) + '</td>').join('') + '</tr>').join('');
+  }
+  selector.addEventListener('change', render);
+  render();
+</script>
+</html>

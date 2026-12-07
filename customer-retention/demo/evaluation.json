@@ -1,0 +1,31 @@
+{
+  "seed": 42,
+  "training_size": 1800,
+  "test_size": 600,
+  "threshold": 0.5,
+  "test_prevalence": 0.293333,
+  "baseline": {
+    "roc_auc": 0.5,
+    "average_precision": 0.293333,
+    "precision_at_0_5": 0.0,
+    "recall_at_0_5": 0.0,
+    "confusion_matrix": {
+      "tn": 424,
+      "fp": 0,
+      "fn": 176,
+      "tp": 0
+    }
+  },
+  "logistic_regression": {
+    "roc_auc": 0.800091,
+    "average_precision": 0.651414,
+    "precision_at_0_5": 0.641221,
+    "recall_at_0_5": 0.477273,
+    "confusion_matrix": {
+      "tn": 377,
+      "fp": 47,
+      "fn": 92,
+      "tp": 84
+    }
+  }
+}

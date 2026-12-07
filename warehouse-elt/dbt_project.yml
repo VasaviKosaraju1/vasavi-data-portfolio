@@ -1,0 +1,7 @@
+name: portfolio_warehouse
+version: '1.0'
+config-version: 2
+profile: portfolio_warehouse
+models:
+  portfolio_warehouse:
+    +materialized: table
